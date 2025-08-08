@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Forgot Password</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    input, button { padding: 10px; margin: 5px 0; width: 100%; }
+    #otpSection, #newPasswordSection { display: none; }
+  </style>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+</head>
+<body>
+  <h2>Forgot Password</h2>
+
+  <!-- Phone Number Input -->
+  <div id="phoneSection">
+    <input type="text" id="phone" placeholder="Enter phone number e.g. +2519XXXXXXX" />
+    <button onclick="sendOTP()">Send OTP</button>
+    <div id="recaptcha-container"></div>
+  </div>
+
+  <!-- OTP Verification Input -->
+  <div id="otpSection">
+    <input type="text" id="otp" placeholder="Enter OTP" />
+    <button onclick="verifyOTP()">Verify OTP</button>
+  </div>
+
+  <!-- New Password Input -->
+  <div id="newPasswordSection">
+    <input type="password" id="newPassword" placeholder="Enter new password" />
+    <button onclick="resetPassword()">Reset Password</button>
+  </div>
+
+  <script>
+    // Firebase Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyCbiLd9DkDjlnoL4nZezTPaCZl329ChsUU",
+      authDomain: "my-sign-up-app-67719.firebaseapp.com",
+      databaseURL: "https://my-sign-up-app-67719-default-rtdb.firebaseio.com",
+      projectId: "my-sign-up-app-67719",
+      storageBucket: "my-sign-up-app-67719.appspot.com",
+      messagingSenderId: "742830048820",
+      appId: "1:742830048820:web:264aa85a51dc33c2a4ec61"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const database = firebase.database();
+
+    let confirmationResult = null;
+    let currentPhone = "";
+
+    // Setup invisible reCAPTCHA (will not show UI)
+    window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+      'size': 'invisible',
+      'callback': function(response) {
+        console.log("reCAPTCHA solved");
+      }
+    });
+
+    function sendOTP() {
+      const phone = document.getElementById("phone").value;
+      if (!phone.startsWith("+")) {
+        alert("Phone number must start with + and include country code.");
+        return;
+      }
+
+      currentPhone = phone;
+
+      auth.signInWithPhoneNumber(phone, window.recaptchaVerifier)
+        .then((result) => {
+          confirmationResult = result;
+          alert("OTP sent!");
+          document.getElementById("otpSection").style.display = "block";
+        })
+        .catch((error) => {
+          console.error("Error sending OTP:", error);
+          alert("Failed to send OTP: " + error.message);
+        });
+    }
+
+    function verifyOTP() {
+      const code = document.getElementById("otp").value;
+
+      confirmationResult.confirm(code)
+        .then((result) => {
+          alert("Phone verified!");
+          document.getElementById("newPasswordSection").style.display = "block";
+        })
+        .catch((error) => {
+          console.error("OTP verification failed:", error);
+          alert("Invalid OTP");
+        });
+    }
+
+    function resetPassword() {
+      const newPassword = document.getElementById("newPassword").value;
+
+      // Assuming user data is stored as: users/{phone}/password
+      const phoneKey = currentPhone.replace("+", ""); // remove + for valid key
+      database.ref("users/" + phoneKey).update({ password: newPassword })
+        .then(() => {
+          alert("Password reset successfully!");
+          // Optionally redirect to login
+        })
+        .catch((error) => {
+          console.error("Error saving new password:", error);
+          alert("Failed to save new password");
+        });
+    }
+  </script>
+</body>
+</html>
